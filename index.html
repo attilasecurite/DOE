@@ -42,6 +42,7 @@ section.step.on{display:block}
 label{display:block;font-size:13px;font-weight:600;color:var(--mute)}
 label input,label select{display:block;width:100%;margin-top:4px;padding:11px 12px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:16px;font-weight:500}
 label input:focus,label select:focus{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(192,57,43,.15)}
+.fablien{display:inline-block;margin-top:5px;background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .grid2{display:grid;grid-template-columns:1fr;gap:12px}
 @media(min-width:720px){.grid2{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
 .hint{font-size:14px;padding:10px 12px;border-radius:8px;background:#F4F6F7;border-left:4px solid var(--blue);margin-top:12px}
@@ -260,8 +261,8 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
     <p class="lead">Qui conçoit, sur quel support, et quand l'ouvrage est réceptionné.</p>
     <div class="grid2">
       <label>Réf. devis / commande<input data-k="p.ref" placeholder="Ex. D-2026-0412"></label>
-      <label>Fournisseur / fabricant<input data-k="p.fournisseur" list="fournList" placeholder="Ex. Ajuva Safety"></label>
-      <datalist id="fournList"><option value="Ajuva Safety"><option value="SOMAIN Sécurité"><option value="Vertic"></datalist>
+      <label>Fournisseur / fabricant<span id="fournBox"></span></label>
+      
       <label>Bureau d'études (plans, note de calcul)<input data-k="p.be" placeholder="BE du fournisseur"></label>
       <label>Support / couverture
         <select data-k="p.support">
@@ -379,7 +380,7 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
     <div class="lib-add">
       <div class="grid2">
         <label class="full">Produit du catalogue (pré-remplit les champs)<select id="lfProd"></select></label>
-        <label>Fabricant<input id="lfFab" list="fournList" placeholder="Ex. Ajuva Safety"></label>
+        <label>Fabricant<input id="lfFab" list="fabList" placeholder="Ex. Ajuva Safety"></label><datalist id="fabList"></datalist>
         <label>Dispositif<select id="lfType"></select></label>
         <label>Type de document<select id="lfKind"></select></label>
         <label>Modèle / gamme<input id="lfMod"></label>
@@ -488,6 +489,31 @@ const CATALOG=[
  {id:'aj-ec-verticable',fab:AF,dtype:'crinoline',nom:'Antichute vertical à câble ECO VERTICÂBLE',norme:'voir attestation fabricant',sup:['tous'],fiche:AJ+'Fiche-ECO-Verticable-Attest-Conformite-AJUVA.pdf',page:AP+'type/ligne-de-vie/antichute-vertical-a-cable-24',desc:'Chariot antichute sur câble, pour échelles et structures verticales.'}
 ];
 const catFabs=()=>[...new Set(CATALOG.map(c=>c.fab))];
+/* Le fabricant pilote la liste des produits : un champ libre pré-rempli laissait
+   tout le monde sur le fabricant par défaut sans s'en rendre compte. Menu déroulant,
+   avec « Autre » pour un fabricant hors catalogue, et la valeur d'un ancien dossier
+   conservée telle quelle. */
+const FAB_AUTRE='__autre';
+const FAB_LIBRE=new Set();
+function fabOpts(v){
+  const l=catFabs(),k=FABKEY(v||''),trouve=v?l.find(f=>FABKEY(f)===k):null;
+  return `<option value="">— Choisir le fabricant —</option>`
+    +l.map(f=>`<option value="${esc(f)}"${trouve===f?' selected':''}>${esc(f)}</option>`).join('')
+    +(v&&!trouve?`<option value="${esc(v)}" selected>${esc(v)} (hors catalogue)</option>`:'')
+    +`<option value="${FAB_AUTRE}">Autre fabricant…</option>`}
+function fabField(id,v){
+  return FAB_LIBRE.has(id)
+    ? `<input data-fabtxt="${esc(id)}" value="${esc(v||'')}" placeholder="Nom du fabricant">`
+      +`<button type="button" class="fablien" data-fabliste="${esc(id)}">Revenir à la liste</button>`
+    : `<select data-fabsel="${esc(id)}">${fabOpts(v||'')}</select>`}
+function setFab(id,v){
+  if(id==='projet')S.p.fournisseur=v; else{const d=S.dev.find(x=>x.id===id);if(d)d.fab=v}
+  save()}
+function majFab(id,v){
+  if(v===FAB_AUTRE){FAB_LIBRE.add(id);setFab(id,'')}else{FAB_LIBRE.delete(id);setFab(id,v)}
+  if(id==='projet')fillFourn(); else renderDevList();
+  const f=document.querySelector(`[data-fabtxt="${id}"]`);if(f)f.focus()}
+function fillFourn(){const b=$('#fournBox');if(b)b.innerHTML=fabField('projet',S.p.fournisseur||'')}
 const FABKEY=s=>{const x=norm(s);return x.includes('ajuva')?'ajuva':x.includes('somain')?'somain':x};
 const catOf=(fab,dt)=>CATALOG.filter(c=>c.dtype===dt&&c.fab&&FABKEY(c.fab)===FABKEY(fab));
 const compat=c=>c.sup.includes('tous')||c.sup.includes(S.p.support);
@@ -692,6 +718,7 @@ function go(n){
   window.scrollTo({top:0});
 }
 $('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(+b.dataset.go)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fabliste]');if(b)majFab(b.dataset.fabliste,'')});
 $('#btnPrev').onclick=()=>go(S.step-1);
 $('#btnNext').onclick=()=>go(S.step+1);
 $('#btnNew').onclick=()=>{if(!confirm('Effacer ce chantier et en démarrer un nouveau ?'))return;S=fresh();fInit();for(const k in FILES)delete FILES[k];history.replaceState({},'',location.pathname);save();logEv('nouveau_chantier');fillFields();if(map){map.remove();map=null}renderDevList();go(1)};
@@ -711,11 +738,13 @@ function fillAgences(liste){
 }
 function fillFields(){
   $$('[data-k]').forEach(el=>{const v=getK(el.dataset.k);if(el.type==='checkbox')el.checked=!!v;else el.value=v??''});
-  fillAgences();refreshHints();
+  fillAgences();fillFourn();refreshHints();
 }
 document.addEventListener('input',onField);document.addEventListener('change',onField);
 function onField(e){
   const el=e.target;
+  if(el.dataset.fabsel!==undefined){if(e.type==='change')majFab(el.dataset.fabsel,el.value);return}
+  if(el.dataset.fabtxt!==undefined){if(e.type==='input')setFab(el.dataset.fabtxt,el.value);return}
   if(el.dataset.k){setK(el.dataset.k,el.type==='checkbox'?el.checked:el.value);save();refreshHints();if(S.step===5)renderFinal()}
   if(el.dataset.dev&&e.type==='input'){const d=S.dev.find(x=>x.id===el.dataset.dev);if(d){d[el.dataset.f]=el.value;save()}}
   if(el.dataset.dev&&el.dataset.f==='fab'&&e.type==='change')renderDevList();
@@ -822,7 +851,7 @@ function renderDevList(){
   el.innerHTML=S.dev.map(d=>{const t=TYPES[d.type],l=devLen(d);return `<div class="dev" id="dv-${d.id}">
     <div class="dev-h"><span class="chip" style="background:${t.color}"></span><b>${d.id}</b><span>${t.label}</span><span class="len">${l?l.toFixed(1)+' m':''}</span><button type="button" class="x" data-del="${d.id}">Supprimer</button></div>
     <div class="grid2">
-      <label>Fabricant<input data-dev="${d.id}" data-f="fab" list="fournList" value="${esc(d.fab)}"></label>
+      <label>Fabricant${fabField(d.id,d.fab)}</label>
       ${(()=>{const cs=catOf(d.fab,d.type);if(!cs.length)return '';const ok=cs.filter(compat),ko=cs.filter(c=>!compat(c));
         const o=c=>`<option value="${c.id}" ${d.prod===c.id?'selected':''}>${esc(c.nom)}</option>`;
         return `<label>Produit ${esc(cs[0].fab)}<select data-prod="${d.id}"><option value="">— Choisir dans le catalogue —</option>${ok.length?`<optgroup label="Compatibles : ${esc(SUPPORTS[S.p.support]||'')}">${ok.map(o).join('')}</optgroup>`:''}${ko.length?`<optgroup label="Autres supports">${ko.map(o).join('')}</optgroup>`:''}</select></label>`})()}
@@ -962,6 +991,7 @@ async function loadLib(){
   if(S.step===4)renderDocs();if(S.step===6)renderLib();
 }
 function renderLib(){
+  const dl=$('#fabList');if(dl)dl.innerHTML=catFabs().map(f=>`<option value="${esc(f)}">`).join('');
   $('#lfType').innerHTML=Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.label}</option>`).join('');
   $('#lfKind').innerHTML=Object.entries(KIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
   $('#lfProd').innerHTML='<option value="">— Aucun (document hors catalogue) —</option>'+Object.keys(TYPES).map(t=>{const cs=CATALOG.filter(c=>c.dtype===t);return cs.length?`<optgroup label="${TYPES[t].label}">${cs.map(c=>`<option value="${c.id}">${esc(c.fab+' — '+c.nom)}</option>`).join('')}</optgroup>`:''}).join('');
