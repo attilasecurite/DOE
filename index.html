@@ -949,6 +949,10 @@ function autoLib(){
 const LIBSLOT={a_conf:['ancrage','conf'],a_calc:['ancrage','calcul'],a_notice:['ancrage','notice'],l_conf:['ligne','conf'],l_calc:['ligne','calcul'],l_notice:['ligne','notice'],g_conf:['gardecorps','conf'],g_calc:['gardecorps','calcul'],g_notice:['gardecorps','notice'],h_conf:['cheminement','conf'],h_notice:['cheminement','notice'],e_conf:['crinoline','conf'],e_calc:['crinoline','calcul'],e_notice:['crinoline','notice']};
 const KIND={conf:'Fiche technique / déclaration de conformité',notice:'Notice (installation, utilisation, entretien)',calcul:'Note de calcul / efforts transmis au support',essai:"Rapport d'essais / certificat",autre:'Autre document fabricant'};
 const GIT_DIR='fiches/';
+/* Pour dire, sur chaque ligne de la bibliothèque, à quelle pièce du DOE elle répond. */
+const DOCLABEL={};Object.values(DOCS).forEach(g=>g.forEach(d=>{DOCLABEL[d.id]=d.label}));
+const pieceDe=(dtype,kind)=>Object.entries(LIBSLOT)
+  .filter(([,v])=>v[0]===dtype&&v[1]===kind).map(([id])=>DOCLABEL[id]).filter(Boolean);
 let LIB=[],IDX=[],GIT_OK=null,PENDING=[],MISSING=[];const REMOVED=new Set();
 const base=u=>String(u).split('/').pop();
 /* Les fiches déposées gardent le nom du fabricant (espaces, accents, parenthèses) :
@@ -980,7 +984,15 @@ async function loadLib(){
   IDX.forEach(d=>{const ts=Array.isArray(d.dtype)?d.dtype:[d.dtype];
     ts.forEach(t=>LIB.push({...d,dtype:t,id:'git:'+d.file+(ts.length>1?'#'+t:''),url:GIT_DIR+enc(d.file),src:'git',
       fiche:CATALOG.find(c=>c.fiche&&base(c.fiche)===d.file)?.fiche}))});
-  if(GIT_OK){const fiches=[...new Set(CATALOG.filter(c=>c.fiche).map(c=>c.fiche))];
+  if(GIT_OK){
+    /* Un nom mal orthographié dans index.json passait inaperçu jusqu'à la génération
+       du DOE : on vérifie maintenant chaque document déclaré au chargement. */
+    const declares=[...new Set(LIB.map(l=>l.file))];
+    await Promise.all(declares.map(async f=>{
+      let ok=false;
+      try{ok=(await fetch(GIT_DIR+enc(f),{method:'HEAD',cache:'no-cache'})).ok}catch(e){}
+      LIB.filter(l=>l.file===f).forEach(l=>l.depose=ok)}));
+    const fiches=[...new Set(CATALOG.filter(c=>c.fiche).map(c=>c.fiche))];
     await Promise.all(fiches.map(async f=>{const b=base(f);if(LIB.some(l=>l.file===b))return;
       try{const r=await fetch(GIT_DIR+enc(b),{method:'HEAD',cache:'no-cache'});if(r.ok){const c=CATALOG.find(x=>x.fiche===f);
         LIB.push({id:'git:'+b,file:b,url:GIT_DIR+enc(b),fab:c.fab,dtype:c.dtype,kind:'conf',modele:c.nom,version:(b.match(/20\d\d(_V\d+)?/)||[''])[0].replace('_',' '),date:'',fiche:f,src:'git',auto:true})}}catch(e){}}))}
@@ -995,7 +1007,9 @@ function renderLib(){
   drawLib()}
 function drawLib(){
   $('#gitState').innerHTML=GIT_OK===false?`<div class="hint ko"><b>Dépôt Git inaccessible.</b> Ouvrez l'app depuis son adresse GitHub Pages (et non en fichier local) pour lire le dossier fiches/.</div>`
-    :`<div class="hint ok">Dépôt Git joignable : ${LIB.length} document(s) disponibles pour les DOE.</div>`;
+    :(()=>{const abs=[...new Set(LIB.filter(l=>l.depose===false).map(l=>l.file))];
+      return `<div class="hint ok">Dépôt Git joignable : ${LIB.length} document(s) disponibles pour les DOE.</div>`
+        +(abs.length?`<div class="hint ko"><b>${abs.length} document(s) déclarés dans index.json mais absents de fiches/ :</b> ${abs.map(esc).join(', ')}. Déposez le PDF sous ce nom exact, ou corrigez index.json.</div>`:'')})();
   const fiches=[...new Set(CATALOG.filter(c=>c.fiche).map(c=>c.fiche))],ok=fiches.filter(f=>LIB.some(l=>l.fiche===f));
   $('#catState').innerHTML=`<p class="src">${ok.length} / ${fiches.length} fiches déposées dans fiches/. Pour compléter : télécharger la fiche chez le fabricant et la déposer <b>sans la renommer</b> dans fiches/ — elle est reconnue automatiquement.</p>`+
     fiches.map(f=>{const cs=CATALOG.filter(c=>c.fiche===f),has=LIB.some(l=>l.fiche===f);return `<div class="li"><div class="li-h"><b>${esc(base(f))}</b>
@@ -1009,12 +1023,15 @@ function drawLib(){
     if(e){if(!e.types.includes(l.dtype))e.types.push(l.dtype)}else vus.set(l.file,{...l,types:[l.dtype]})});
   const others=[...vus.values()];
   $('#libList').innerHTML=others.length?others.map(l=>`<div class="li"><div class="li-h"><b>${esc(KIND[l.kind]||l.kind)}${l.modele?' — '+esc(l.modele):''}</b>
+      <span class="tag" style="background:${l.depose===false?'var(--ko)':'var(--ok)'};color:#fff">${l.depose===false?'Absent du dépôt':'Sur Git'}</span>
       ${l.types.map(t=>`<span class="tag" style="background:${TYPES[t]?.color};color:#fff">${esc(TYPES[t]?.label||t)}</span>`).join('')}
       ${l.version?`<span class="tag">${esc(l.version)}</span>`:''}${l.date?`<span class="tag">${fmtD(l.date)}</span>`:''}
       ${isOld(l)?'<span class="tag old">Plus de 3 ans : vérifier la version</span>':''}
       <a class="btn line" href="${l.url}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>
       <button type="button" class="x" data-rmidx="${esc(l.file)}">${REMOVED.has(l.file)?'Annuler le retrait':'Retirer'}</button></div>
-      <div class="src">${esc(l.fab)} — fiches/${esc(l.file)}</div></div>`).join('')
+      <div class="src">${esc(l.fab)} — fiches/${esc(l.file)}</div>
+      <div class="src">${(()=>{const ps=[...new Set(l.types.flatMap(t=>pieceDe(t,l.kind)))];
+        return ps.length?'Remplit : '+ps.map(esc).join(' ; '):'Consultable dans la bibliothèque, non rattaché à une pièce du DOE'})()}</div></div>`).join('')
     :'<p class="empty">Aucun document hors catalogue. Les notices de montage (espace client fabricant) s\'ajoutent ci-dessous.</p>';
   const changes=PENDING.length+REMOVED.size;
   $('#pending').innerHTML=changes?`<div class="hint warn"><b>${changes} modification(s) à publier sur Git</b>
