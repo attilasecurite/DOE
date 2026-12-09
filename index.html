@@ -315,10 +315,7 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
     <div class="tags" style="margin-top:10px">
       <span class="tag lv REG">Réglementaire</span><span class="tag lv CONTRAT">Contractuel</span><span class="tag lv NORME">Norme / notice fabricant</span><span class="tag lv REC">Bonne pratique</span>
     </div>
-    <p class="src">Les références normatives (NF EN 795, NF E85-015/016, NF EN ISO 14122, NF EN 516) sont à confirmer dans leur version en vigueur. Les fiches et notices fabricants sont lues dans la bibliothèque stockée sur Git (onglet « Bibliothèque fabricants ») ; les pièces propres au chantier (fiches de pose, photos, PV) ajoutées ici ne servent qu'à ce DOE et ne sont conservées nulle part.</p>
-    <div class="doc-tools">
-      <button class="btn line" id="btnAuto" type="button">Remplir depuis la bibliothèque Git</button>
-    </div>
+    <p class="src">Les références normatives (NF EN 795, NF E85-015/016, NF EN ISO 14122, NF EN 516) sont à confirmer dans leur version en vigueur. Les fiches et notices du fabricant sont jointes automatiquement depuis la bibliothèque stockée sur Git (onglet « Bibliothèque fabricants ») — retirez-en une et elle ne reviendra pas ; les pièces propres au chantier (fiches de pose, photos, PV) ajoutées ici ne servent qu'à ce DOE et ne sont conservées nulle part.</p>
     <div id="docGroups"></div>
   </div>
 </section>
@@ -372,9 +369,11 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
     <h2><span class="n">B</span>Bibliothèque fabricants</h2>
     <p class="lead">Toutes les fiches et notices sont stockées dans le dépôt Git de l'app, dossier <b>fiches/</b>, et nulle part ailleurs. L'app les lit en direct ; pour ajouter ou retirer un document, on modifie le dépôt.</p>
     <div id="gitState"></div>
-    <h3>Fiches du catalogue fabricants</h3>
+    <h3>Fiches produit</h3>
+    <p class="src">Une ligne par produit du catalogue. C'est la fiche jointe au DOE quand le produit est choisi.</p>
     <div id="catState"></div>
-    <h3>Autres documents (notices, attestations…) — fiches/index.json</h3>
+    <h3>Notices, attestations et notes de calcul</h3>
+    <p class="src">Les autres documents déclarés dans <b>fiches/index.json</b>. Les fiches produit ci-dessus n'y sont pas répétées.</p>
     <div id="libList"></div>
     <h3>Préparer un ajout au dépôt</h3>
     <div class="lib-add">
@@ -588,7 +587,7 @@ const SUIVI_URL='';
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const fresh=()=>({step:1,c:{adresse:'',lat:null,lng:null,client:'',site:'',contact:'',agence:'',charge:''},
   p:{ref:'',fournisseur:'Ajuva Safety',be:'',support:'bac_sec',debut:'',reception:'',perio:'12',verif:'client',forme:false},
-  mode:'map',img:null,dev:[],na:{},cnt:{},links:{},memo:true,doeAt:null,remis:false,did:newId()});
+  mode:'map',img:null,dev:[],na:{},cnt:{},links:{},off:[],memo:true,doeAt:null,remis:false,did:newId()});
 let S; try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
 S.links=S.links||{};S.did=S.did||newId();if(/^juva$/i.test(S.p.fournisseur||''))S.p.fournisseur='Ajuva Safety';if(S.p.support==='bac')S.p.support='bac_sec';if(S.memo===undefined)S.memo=true;
 const FILES={}; // docId -> [{name,kind,bytes}]
@@ -897,6 +896,7 @@ const status=d=>(formDone(d.id)||FILES[d.id]?.length||linked(d.id).length||catDo
 function stats(){const all=groups().flatMap(g=>g.docs);const need=all.filter(d=>!d.opt);
   const done=need.filter(d=>['ok','na'].includes(status(d))).length;return{all,need,done,missing:need.filter(d=>status(d)==='miss')}}
 function renderDocs(){
+  autoLib();
   const st=stats(),pct=st.need.length?Math.round(st.done/st.need.length*100):0;
   $('#docPct').textContent=pct+' %';$('#docGauge').style.width=pct+'%';
   $('#docTxt').textContent=`${st.done} / ${st.need.length} pièces attendues fournies ou sans objet${S.dev.length?'':' — aucun dispositif implanté (étape 3)'}`;
@@ -925,12 +925,25 @@ $('#docGroups').addEventListener('change',async e=>{
 $('#docGroups').addEventListener('click',e=>{
   const rm=e.target.closest('[data-rm]'),ul=e.target.closest('[data-unlink]'),lk=e.target.closest('[data-link]');
   if(rm){const[id,i]=rm.dataset.rm.split('|');FILES[id].splice(+i,1)}
-  else if(ul){const[id,x]=ul.dataset.unlink.split('|');S.links[id]=(S.links[id]||[]).filter(v=>v!==x);save()}
-  else if(lk){const[id,x]=lk.dataset.link.split('|');S.links[id]=[...(S.links[id]||[]),x];save()}
+  else if(ul){const[id,x]=ul.dataset.unlink.split('|');S.links[id]=(S.links[id]||[]).filter(v=>v!==x);
+    S.off=[...new Set([...(S.off||[]),id+'|'+x])];save()}
+  else if(lk){const[id,x]=lk.dataset.link.split('|');S.links[id]=[...(S.links[id]||[]),x];
+    S.off=(S.off||[]).filter(v=>v!==id+'|'+x);save()}
   else return;renderDocs()});
-$('#btnAuto').onclick=()=>{let n=0;groups().forEach(g=>g.docs.forEach(d=>{if(!LIBSLOT[d.id]||status(d)==='ok'||S.na[d.id])return;
-  const m=libMatches(d.id).filter(x=>x.score>=2);if(m.length){S.links[d.id]=[m[0].l.id];n++}}));save();renderDocs();
-  toast(n?`${n} pièce(s) jointe(s) depuis la bibliothèque`:'Aucun document correspondant au fabricant des dispositifs')};
+/* Joint ce que la bibliothèque sait fournir, sans rien écraser et sans remettre
+   ce que l'utilisateur a retiré. Appelée à chaque affichage de l'étape 4 : elle ne
+   redessine pas elle-même, sinon elle se rappellerait sans fin. */
+function autoLib(){
+  let n=0;
+  groups().forEach(g=>g.docs.forEach(d=>{
+    if(!LIBSLOT[d.id]||status(d)==='ok'||S.na[d.id])return;
+    /* Dès que l'utilisateur a retiré quelque chose de cette ligne, on ne la remplit
+       plus : sinon retirer une pièce en ferait simplement remonter une autre. */
+    if((S.off||[]).some(v=>v.startsWith(d.id+'|')))return;
+    const m=libMatches(d.id).filter(x=>x.score>=2);
+    if(m.length){S.links[d.id]=[m[0].l.id];n++}}));
+  if(n)save();
+  return n}
 
 /* ============ BIBLIOTHÈQUE FABRICANTS : stockage Git uniquement ============ */
 const LIBSLOT={a_conf:['ancrage','conf'],a_calc:['ancrage','calcul'],a_notice:['ancrage','notice'],l_conf:['ligne','conf'],l_calc:['ligne','calcul'],l_notice:['ligne','notice'],g_conf:['gardecorps','conf'],g_calc:['gardecorps','calcul'],g_notice:['gardecorps','notice'],h_conf:['cheminement','conf'],h_notice:['cheminement','notice'],e_conf:['crinoline','conf'],e_calc:['crinoline','calcul'],e_notice:['crinoline','notice']};
@@ -987,11 +1000,16 @@ function drawLib(){
   $('#catState').innerHTML=`<p class="src">${ok.length} / ${fiches.length} fiches déposées dans fiches/. Pour compléter : télécharger la fiche chez le fabricant et la déposer <b>sans la renommer</b> dans fiches/ — elle est reconnue automatiquement.</p>`+
     fiches.map(f=>{const cs=CATALOG.filter(c=>c.fiche===f),has=LIB.some(l=>l.fiche===f);return `<div class="li"><div class="li-h"><b>${esc(base(f))}</b>
       <span class="tag" style="background:${has?'var(--ok)':'var(--ko)'};color:#fff">${has?'Sur Git':'À déposer'}</span>
-      ${has?`<a class="btn line" href="${GIT_DIR+base(f)}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>`:`<a class="btn line" href="${f}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Télécharger chez ${esc(cs[0].fab)}</a>`}</div>
+      ${has?`<a class="btn line" href="${enc(GIT_DIR+base(f))}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>`:`<a class="btn line" href="${enc(f)}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Télécharger chez ${esc(cs[0].fab)}</a>`}${LIB.some(l=>l.file===base(f)&&!l.auto)?`<button type="button" class="x" data-rmidx="${esc(base(f))}">${REMOVED.has(base(f))?'Annuler le retrait':'Retirer'}</button>`:''}</div>
       <div class="src">${cs.map(c=>esc(c.nom)).join(' ; ')}</div></div>`}).join('');
-  const others=LIB.filter(l=>!l.auto);
+  const deja=new Set(fiches.map(f=>base(f)));            // déjà montrées comme fiches produit
+  const vus=new Map();
+  LIB.filter(l=>!l.auto&&!deja.has(l.file)).forEach(l=>{
+    const e=vus.get(l.file);
+    if(e){if(!e.types.includes(l.dtype))e.types.push(l.dtype)}else vus.set(l.file,{...l,types:[l.dtype]})});
+  const others=[...vus.values()];
   $('#libList').innerHTML=others.length?others.map(l=>`<div class="li"><div class="li-h"><b>${esc(KIND[l.kind]||l.kind)}${l.modele?' — '+esc(l.modele):''}</b>
-      <span class="tag" style="background:${TYPES[l.dtype]?.color};color:#fff">${esc(TYPES[l.dtype]?.label||l.dtype)}</span>
+      ${l.types.map(t=>`<span class="tag" style="background:${TYPES[t]?.color};color:#fff">${esc(TYPES[t]?.label||t)}</span>`).join('')}
       ${l.version?`<span class="tag">${esc(l.version)}</span>`:''}${l.date?`<span class="tag">${fmtD(l.date)}</span>`:''}
       ${isOld(l)?'<span class="tag old">Plus de 3 ans : vérifier la version</span>':''}
       <a class="btn line" href="${l.url}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>
