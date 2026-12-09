@@ -206,7 +206,6 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
 .li .grid2{margin-top:10px}
 .tag.net{background:#1E2328;color:#fff}
 .tag.old{background:#FDF4EA;color:#B26A1D}
-.lib-add{background:#F4F6F7;border-radius:10px;padding:14px;margin-bottom:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -367,7 +366,7 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
 <section class="step" data-step="6">
   <div class="card">
     <h2><span class="n">B</span>Bibliothèque fabricants</h2>
-    <p class="lead">Toutes les fiches et notices sont stockées dans le dépôt Git de l'app, dossier <b>fiches/</b>, et nulle part ailleurs. L'app les lit en direct ; pour ajouter ou retirer un document, on modifie le dépôt.</p>
+    <p class="lead">Toutes les fiches et notices sont stockées dans le dépôt Git de l'app, dossier <b>fiches/</b>, et nulle part ailleurs. L'app les lit en direct, en consultation seule. Pour faire ajouter, remplacer ou retirer un document, passez par le service QHSE : le dépôt n'est modifiable que par lui.</p>
     <div id="gitState"></div>
     <h3>Fiches produit</h3>
     <p class="src">Une ligne par produit du catalogue. C'est la fiche jointe au DOE quand le produit est choisi.</p>
@@ -375,20 +374,6 @@ nav.steps button.lib{margin-left:auto;border-left:1px solid rgba(255,255,255,.3)
     <h3>Notices, attestations et notes de calcul</h3>
     <p class="src">Les autres documents déclarés dans <b>fiches/index.json</b>. Les fiches produit ci-dessus n'y sont pas répétées.</p>
     <div id="libList"></div>
-    <h3>Préparer un ajout au dépôt</h3>
-    <div class="lib-add">
-      <div class="grid2">
-        <label class="full">Produit du catalogue (pré-remplit les champs)<select id="lfProd"></select></label>
-        <label>Fabricant<input id="lfFab" list="fabList" placeholder="Ex. Ajuva Safety"></label><datalist id="fabList"></datalist>
-        <label>Dispositif<select id="lfType"></select></label>
-        <label>Type de document<select id="lfKind"></select></label>
-        <label>Modèle / gamme<input id="lfMod"></label>
-        <label>Version / indice<input id="lfVer" placeholder="Ex. 2023 V1"></label>
-        <label>Date du document<input type="date" id="lfDate"></label>
-      </div>
-      <label class="btn-file" style="margin-top:12px">Choisir le PDF<input type="file" id="lfFile" accept="application/pdf"></label>
-    </div>
-    <div id="pending"></div>
   </div>
 </section>
 </main>
@@ -953,7 +938,7 @@ const GIT_DIR='fiches/';
 const DOCLABEL={};Object.values(DOCS).forEach(g=>g.forEach(d=>{DOCLABEL[d.id]=d.label}));
 const pieceDe=(dtype,kind)=>Object.entries(LIBSLOT)
   .filter(([,v])=>v[0]===dtype&&v[1]===kind).map(([id])=>DOCLABEL[id]).filter(Boolean);
-let LIB=[],IDX=[],GIT_OK=null,PENDING=[],MISSING=[];const REMOVED=new Set();
+let LIB=[],IDX=[],GIT_OK=null,MISSING=[];
 const base=u=>String(u).split('/').pop();
 /* Les fiches déposées gardent le nom du fabricant (espaces, accents, parenthèses) :
    on encode au moment de construire l'adresse, jamais dans les données. */
@@ -999,11 +984,6 @@ async function loadLib(){
   if(S.step===4)renderDocs();if(S.step===6)renderLib();
 }
 function renderLib(){
-  const dl=$('#fabList');if(dl)dl.innerHTML=catFabs().map(f=>`<option value="${esc(f)}">`).join('');
-  $('#lfType').innerHTML=Object.entries(TYPES).map(([k,t])=>`<option value="${k}">${t.label}</option>`).join('');
-  $('#lfKind').innerHTML=Object.entries(KIND).map(([k,t])=>`<option value="${k}">${t}</option>`).join('');
-  $('#lfProd').innerHTML='<option value="">— Aucun (document hors catalogue) —</option>'+Object.keys(TYPES).map(t=>{const cs=CATALOG.filter(c=>c.dtype===t);return cs.length?`<optgroup label="${TYPES[t].label}">${cs.map(c=>`<option value="${c.id}">${esc(c.fab+' — '+c.nom)}</option>`).join('')}</optgroup>`:''}).join('');
-  if(!$('#lfFab').value)$('#lfFab').value=S.p.fournisseur||'';
   drawLib()}
 function drawLib(){
   $('#gitState').innerHTML=GIT_OK===false?`<div class="hint ko"><b>Dépôt Git inaccessible.</b> Ouvrez l'app depuis son adresse GitHub Pages (et non en fichier local) pour lire le dossier fiches/.</div>`
@@ -1011,10 +991,10 @@ function drawLib(){
       return `<div class="hint ok">Dépôt Git joignable : ${LIB.length} document(s) disponibles pour les DOE.</div>`
         +(abs.length?`<div class="hint ko"><b>${abs.length} document(s) déclarés dans index.json mais absents de fiches/ :</b> ${abs.map(esc).join(', ')}. Déposez le PDF sous ce nom exact, ou corrigez index.json.</div>`:'')})();
   const fiches=[...new Set(CATALOG.filter(c=>c.fiche).map(c=>c.fiche))],ok=fiches.filter(f=>LIB.some(l=>l.fiche===f));
-  $('#catState').innerHTML=`<p class="src">${ok.length} / ${fiches.length} fiches déposées dans fiches/. Pour compléter : télécharger la fiche chez le fabricant et la déposer <b>sans la renommer</b> dans fiches/ — elle est reconnue automatiquement.</p>`+
+  $('#catState').innerHTML=`<p class="src">${ok.length} / ${fiches.length} fiches déposées dans fiches/. Une fiche manquante se demande au service QHSE, qui la dépose dans le dépôt : elle est alors reconnue automatiquement.</p>`+
     fiches.map(f=>{const cs=CATALOG.filter(c=>c.fiche===f),has=LIB.some(l=>l.fiche===f);return `<div class="li"><div class="li-h"><b>${esc(base(f))}</b>
       <span class="tag" style="background:${has?'var(--ok)':'var(--ko)'};color:#fff">${has?'Sur Git':'À déposer'}</span>
-      ${has?`<a class="btn line" href="${enc(GIT_DIR+base(f))}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>`:`<a class="btn line" href="${enc(f)}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Télécharger chez ${esc(cs[0].fab)}</a>`}${LIB.some(l=>l.file===base(f)&&!l.auto)?`<button type="button" class="x" data-rmidx="${esc(base(f))}">${REMOVED.has(base(f))?'Annuler le retrait':'Retirer'}</button>`:''}</div>
+      ${has?`<a class="btn line" href="${enc(GIT_DIR+base(f))}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>`:`<a class="btn line" href="${enc(f)}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Télécharger chez ${esc(cs[0].fab)}</a>`}</div>
       <div class="src">${cs.map(c=>esc(c.nom)).join(' ; ')}</div></div>`}).join('');
   const deja=new Set(fiches.map(f=>base(f)));            // déjà montrées comme fiches produit
   const vus=new Map();
@@ -1027,32 +1007,12 @@ function drawLib(){
       ${l.types.map(t=>`<span class="tag" style="background:${TYPES[t]?.color};color:#fff">${esc(TYPES[t]?.label||t)}</span>`).join('')}
       ${l.version?`<span class="tag">${esc(l.version)}</span>`:''}${l.date?`<span class="tag">${fmtD(l.date)}</span>`:''}
       ${isOld(l)?'<span class="tag old">Plus de 3 ans : vérifier la version</span>':''}
-      <a class="btn line" href="${l.url}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a>
-      <button type="button" class="x" data-rmidx="${esc(l.file)}">${REMOVED.has(l.file)?'Annuler le retrait':'Retirer'}</button></div>
+      <a class="btn line" href="${l.url}" target="_blank" rel="noopener" style="min-height:36px;padding:6px 10px;font-size:13px;text-decoration:none">Ouvrir</a></div>
       <div class="src">${esc(l.fab)} — fiches/${esc(l.file)}</div>
       <div class="src">${(()=>{const ps=[...new Set(l.types.flatMap(t=>pieceDe(t,l.kind)))];
         return ps.length?'Remplit : '+ps.map(esc).join(' ; '):'Consultable dans la bibliothèque, non rattaché à une pièce du DOE'})()}</div></div>`).join('')
-    :'<p class="empty">Aucun document hors catalogue. Les notices de montage (espace client fabricant) s\'ajoutent ci-dessous.</p>';
-  const changes=PENDING.length+REMOVED.size;
-  $('#pending').innerHTML=changes?`<div class="hint warn"><b>${changes} modification(s) à publier sur Git</b>
-      ${PENDING.map(p=>`<div class="src">+ fiches/${esc(p.file)} (${esc(p.localName)})</div>`).join('')}${[...REMOVED].map(f=>`<div class="src">− fiches/${esc(f)} (supprimer aussi le PDF du dépôt)</div>`).join('')}
-      <div class="map-foot"><button class="btn red" id="btnIdx" type="button">Télécharger index.json</button>${PENDING.length?'<button class="btn line" id="btnPdfs" type="button">Télécharger les PDF renommés</button>':''}</div>
-      <div class="src" style="margin-top:8px">Puis sur GitHub : dossier fiches/ → Add file → Upload files → déposer index.json et les PDF → Commit. L'app les voit au prochain chargement.</div></div>`:'';
-  const bi=$('#btnIdx'),bp=$('#btnPdfs');
-  if(bi)bi.onclick=()=>{const docs=[...IDX.filter(d=>!REMOVED.has(d.file)),...PENDING.map(({bytes,localName,...m})=>m)];
-    dl(new Blob([JSON.stringify({app:'attila-doe',v:2,updated:new Date().toISOString().slice(0,10),docs},null,1)],{type:'application/json'}),'index.json')};
-  if(bp)bp.onclick=()=>PENDING.forEach((p,i)=>setTimeout(()=>dl(new Blob([p.bytes],{type:'application/pdf'}),p.file),i*400));
+    :'<p class="empty">Aucune notice ni attestation déclarée pour l\'instant.</p>';
 }
-function dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
-$('#lfProd').addEventListener('change',e=>{const c=catById(e.target.value);if(!c)return;$('#lfFab').value=c.fab;$('#lfType').value=c.dtype;$('#lfKind').value='notice';$('#lfMod').value=c.nom});
-$('#lfFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  if(!(f.type==='application/pdf'||/\.pdf$/i.test(f.name))){toast('PDF uniquement');return}
-  const m={fab:$('#lfFab').value.trim(),dtype:$('#lfType').value,kind:$('#lfKind').value,modele:$('#lfMod').value.trim(),version:$('#lfVer').value.trim(),date:$('#lfDate').value};
-  if(!m.fab){toast('Renseignez le fabricant');return}
-  let file=[slug(m.fab),m.dtype,m.kind,slug(m.modele),slug(m.version)].filter(Boolean).join('_')+'.pdf';
-  if(IDX.some(d=>d.file===file)||PENDING.some(p=>p.file===file))file=file.replace(/\.pdf$/,'_'+Date.now().toString(36)+'.pdf');
-  PENDING.push({...m,file,name:f.name,localName:f.name,bytes:new Uint8Array(await f.arrayBuffer())});drawLib();toast('Ajout préparé : publiez-le sur Git')});
-$('#libList').addEventListener('click',e=>{const b=e.target.closest('[data-rmidx]');if(!b)return;const f=b.dataset.rmidx;REMOVED.has(f)?REMOVED.delete(f):REMOVED.add(f);drawLib()});
 /* ============ DOCUMENTS REMPLIS ET SIGNÉS EN LIGNE ============ */
 const FORMDOC={c_pv:'pv',c_attest:'att',c_registre:'reg'};
 const PV_LEGAL="La réception est l'acte par lequel le maître de l'ouvrage déclare accepter l'ouvrage avec ou sans réserves ; elle est prononcée contradictoirement (C. civ. art. 1792-6). Elle fait courir la garantie de parfait achèvement d'un an (art. 1792-6), la garantie de bon fonctionnement d'au moins deux ans des éléments d'équipement dissociables (art. 1792-3) et la responsabilité décennale (art. 1792 et 1792-4-1). Les réserves sont levées par l'entreprise dans les délais convenus. À compter de la réception, l'entretien et la vérification périodique des dispositifs incombent au maître d'ouvrage ou à l'exploitant employeur (C. trav. art. R4224-17), qui les intègre à son dossier de maintenance des lieux de travail (art. R4211-3).";
