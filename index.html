@@ -865,23 +865,6 @@ function renderDevList(){
       <label>N° de lot / série<input data-dev="${d.id}" data-f="lot" value="${esc(d.lot)}"></label>
       <label>Traçabilité (QR / STR)<input data-dev="${d.id}" data-f="str" value="${esc(d.str||'')}" placeholder="Réf. plaque ou QR code"></label>
       <label class="full">Observation de pose<input data-dev="${d.id}" data-f="obs" value="${esc(d.obs)}" placeholder="Ex. fixation traversante, reprise d'étanchéité"></label>
-      <details class="full det" ${(d.ext||d.inter||d.ang||d.fix||d.tirant)?'open':''}><summary>Composition et données de la note de calcul</summary>
-        <div class="grid2" style="margin-top:10px">
-          ${TYPES[d.type].geom==='line'?`
-          <label>Potelets / supports d'extrémité<input type="number" min="0" inputmode="numeric" data-dev="${d.id}" data-f="ext" value="${esc(d.ext||'')}"></label>
-          <label>Supports intermédiaires<input type="number" min="0" inputmode="numeric" data-dev="${d.id}" data-f="inter" value="${esc(d.inter||'')}"></label>
-          <label>Supports d'angle<input type="number" min="0" inputmode="numeric" data-dev="${d.id}" data-f="ang" value="${esc(d.ang||'')}"></label>`:''}
-          <label>Type de fixation<input data-dev="${d.id}" data-f="fix" value="${esc(d.fix||'')}" placeholder="Ex. vis autoperceuses sur bac sec"></label>
-          <label>Entraxe / support<input data-dev="${d.id}" data-f="entraxe" value="${esc(d.entraxe||'')}" placeholder="Ex. onde 250 ou 333 mm"></label>
-          <label class="full">Accessoires et éléments hauts<input data-dev="${d.id}" data-f="acc" value="${esc(d.acc||'')}" placeholder="Ex. câble, tendeur, absorbeur, signalétique"></label>
-          ${d.type==='ligne'?`
-          <label>Utilisateurs simultanés max<input type="number" min="1" inputmode="numeric" data-dev="${d.id}" data-f="nb" value="${esc(d.nb)}"></label>
-          <label>Portée maximale<input data-dev="${d.id}" data-f="portee" value="${esc(d.portee||'')}" placeholder="Ex. 12 m"></label>
-          <label>Prétension<input data-dev="${d.id}" data-f="pret" value="${esc(d.pret||'')}" placeholder="Ex. 80 daN"></label>
-          <label>Flèche<input data-dev="${d.id}" data-f="fleche" value="${esc(d.fleche||'')}" placeholder="Ex. 2,65 m"></label>
-          <label>Tirant d'air requis<input data-dev="${d.id}" data-f="tirant" value="${esc(d.tirant||'')}" placeholder="Ex. 5,15 m"></label>`:''}
-        </div>
-        <p class="src">À reprendre de la note de calcul du bureau d'études. Le tirant d'air conditionne l'utilisation du dispositif : il est repris dans le DOE et doit figurer sur la plaque.</p></details>
     </div></div>`}).join('');
 }
 $('#devList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;
@@ -1050,7 +1033,6 @@ const VERIF={_:["État général et corrosion des pièces et de la visserie","Se
   gardecorps:["Continuité, fixation et verticalité des montants, état des lisses et plinthes","Nombre et position des contrepoids (autoportant), absence de glissement"],
   cheminement:["Fixation et stabilité des éléments, état antidérapant de la surface","État des protections de rive associées"],
   crinoline:["État des échelons, des montants, de la crinoline et des paliers","Fonctionnement de la condamnation d'accès et de la crosse de sortie"]};
-const compo=d=>[d.ext&&`${d.ext} extrémité(s)`,d.inter&&`${d.inter} intermédiaire(s)`,d.ang&&`${d.ang} angle(s)`,d.fix,d.entraxe,d.acc].filter(Boolean).join(' ; ');
 const ESSAIS={non:'Non requis (tenue du support justifiée par la note de calcul)',faits:'Réalisés - PV joint au DOE',afaire:'À réaliser avant mise en service'};
 const CHECK={_:["Implantation conforme au plan du bureau d'études","Fixations conformes à la notice (type, nombre, entraxes)","Couples de serrage appliqués selon la notice","Étanchéité de la couverture reprise au droit des fixations","Marquage / plaque signalétique en place et lisible","Panneau d'affichage posé à l'accès (EPI obligatoires, nombre d'utilisateurs, marque, date de mise en service)"],
   ligne:["Prétension du câble conforme (indicateur)","Absorbeur d'énergie en place","Franchissement des intermédiaires et angles testé","Tirant d'air compatible avec la note de calcul"],
@@ -1350,14 +1332,12 @@ async function buildPDF(){
 
   /* --- 3 inventaire --- */
   np('4. Inventaire des dispositifs et données d\'usage');
-  table([{t:'Repère',w:42},{t:'Dispositif',w:108},{t:'Fabricant / modèle',w:112},{t:'Lot / série',w:70},{t:'Métré / capacité',w:70},{t:'Observation',w:W-2*M-402}],
-    S.dev.map(d=>{const l=devLen(d);return[d.id,`${TYPES[d.type].label}\n${TYPES[d.type].norme}`,[d.fab,d.ref].filter(Boolean).join(' - ')||'-',[d.lot,d.str&&'QR/STR : '+d.str].filter(Boolean).join('\n')||'-',[l?l.toFixed(1)+' m':'',d.nb?d.nb+' util. max':''].filter(Boolean).join('\n')||'-',[compo(d),d.obs].filter(Boolean).join('\n')||'-']}),{size:8.5});
+  table([{t:'Repère',w:42},{t:'Dispositif',w:108},{t:'Fabricant / modèle',w:112},{t:'Lot / série',w:70},{t:'Métré',w:60},{t:'Observation de pose',w:W-2*M-392}],
+    S.dev.map(d=>{const l=devLen(d);return[d.id,`${TYPES[d.type].label}\n${TYPES[d.type].norme}`,[d.fab,d.ref].filter(Boolean).join(' - ')||'-',[d.lot,d.str&&'QR/STR : '+d.str].filter(Boolean).join('\n')||'-',l?l.toFixed(1)+' m':'-',d.obs||'-']}),{size:8.5});
   if(!S.dev.length)para('Aucun dispositif renseigné.');
-  const lvs=S.dev.filter(d=>d.type==='ligne'&&(d.nb||d.portee||d.pret||d.fleche||d.tirant));
-  if(lvs.length){h3('Données d\'usage issues de la note de calcul');
-    table([{t:'Repère',w:50},{t:'Utilisateurs max',w:80},{t:'Portée max',w:70},{t:'Prétension',w:70},{t:'Flèche',w:70},{t:'Tirant d\'air requis',w:W-2*M-340}],
-      lvs.map(d=>[d.id,d.nb||'-',d.portee||'-',d.pret||'-',d.fleche||'-',d.tirant||'-']),{size:8.5});
-    para("Le tirant d'air requis conditionne l'utilisation : avant chaque intervention, l'utilisateur vérifie que la hauteur libre sous la ligne est supérieure à cette valeur, et que le nombre d'utilisateurs simultanés n'est pas dépassé. Ces valeurs sont reportées sur la plaque signalétique posée à l'accès.",{size:9});}
+  if(S.dev.some(d=>d.type==='ligne')){h3('Données d\'usage');
+    para("Portées, flèche, tirant d'air requis et nombre d'utilisateurs simultanés figurent dans la note de calcul du bureau d'études, jointe au présent dossier : elle seule fait foi. Ces valeurs ne sont pas recopiées ici, pour qu'il n'existe qu'une source.",{size:9});
+    para("Avant chaque intervention, l'utilisateur vérifie que la hauteur libre sous la ligne est supérieure au tirant d'air requis et que le nombre d'utilisateurs simultanés n'est pas dépassé. Ces deux valeurs sont reportées sur la plaque signalétique posée à l'accès.",{size:9});}
 
   /* --- 4 responsabilités --- */
   np('5. Répartition des responsabilités');
@@ -1422,8 +1402,8 @@ async function buildPDF(){
       ['Date de mise en service',fmtD(f.mes)],['Périodicité retenue',`${f.perio} mois`],['Première vérification au plus tard le',nx],
       ['Vérificateur prévu',f.verif||'à désigner par le client'],['Responsable désigné par le client',[f.resp,f.fonc].filter(Boolean).join(' - ')||'-'],['Fiche initialisée par',f.init||'-']],{size:9});
     h3('Dispositifs couverts');
-    table([{t:'Repère',w:50},{t:'Dispositif',w:150},{t:'Produit',w:W-2*M-340},{t:'Métré / capacité',w:70},{t:'Lot / QR',w:70}],
-      S.dev.map(d=>{const l=devLen(d);return[d.id,TYPES[d.type].label,[d.fab,d.ref].filter(Boolean).join(' - ')||'-',[l?l.toFixed(1)+' m':'',d.nb?d.nb+' util.':''].filter(Boolean).join(' / ')||'-',[d.lot,d.str].filter(Boolean).join(' / ')||'-']}),{size:8.5});
+    table([{t:'Repère',w:50},{t:'Dispositif',w:150},{t:'Produit',w:W-2*M-340},{t:'Métré',w:70},{t:'Lot / QR',w:70}],
+      S.dev.map(d=>{const l=devLen(d);return[d.id,TYPES[d.type].label,[d.fab,d.ref].filter(Boolean).join(' - ')||'-',l?l.toFixed(1)+' m':'-',[d.lot,d.str].filter(Boolean).join(' / ')||'-']}),{size:8.5});
     h3('Points à contrôler à chaque vérification');
     [...VERIF._,...[...new Set(S.dev.map(d=>d.type))].flatMap(t=>VERIF[t]||[])].forEach(t=>{ensure(20);page.drawText('-',{x:M+2,y:y-9.5,size:9.5,font:B,color:RED});para(t,{indent:12,size:9,gap:2})});
     h3('Registre des vérifications');
