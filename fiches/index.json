@@ -1,6 +1,226 @@
 {
  "app": "attila-doe",
  "v": 2,
- "updated": "2026-09-22",
- "docs": []
+ "updated": "2026-12-09",
+ "docs": [
+  {
+   "file": "SECURIFIL alu V3.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ligne",
+   "kind": "conf",
+   "modele": "SECURIFIL alu V3",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Notice Technique - SECURIFIL alu V3 2022-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ligne",
+   "kind": "notice",
+   "modele": "SECURIFIL alu V3",
+   "version": "V2021/1",
+   "date": ""
+  },
+  {
+   "file": "attestation-de-conformite-securifil-alu-v3.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ligne",
+   "kind": "conf",
+   "modele": "SECURIFIL alu V3 — attestation RQC2019-064/A (Quintin Certifications)",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "SECURIFIL automatique.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ligne",
+   "kind": "conf",
+   "modele": "SECURIFIL automatique",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "attestation-de-conformite-securifil-automatique FR.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ligne",
+   "kind": "conf",
+   "modele": "SECURIFIL automatique — attestation RQC2021-035/A (Quintin Certifications)",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Notice support SECURIFIL Bac acier 2022-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": [
+    "ligne",
+    "ancrage"
+   ],
+   "kind": "notice",
+   "modele": "Supports bac acier SECURIFIL",
+   "version": "V2022/1",
+   "date": ""
+  },
+  {
+   "file": "attestation gamme bac acier V2025-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": [
+    "ligne",
+    "ancrage"
+   ],
+   "kind": "conf",
+   "modele": "Interfaces bac acier (réf. 100493/102475 extrémité, 100494/102476 intermédiaire)",
+   "version": "V2025/1",
+   "date": "2023-01-10"
+  },
+  {
+   "file": "Notice support SECURIFIL Bac Chaud 2025-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": [
+    "ligne",
+    "ancrage"
+   ],
+   "kind": "notice",
+   "modele": "Supports Bac Chaud SECURIFIL",
+   "version": "V2025/1",
+   "date": ""
+  },
+  {
+   "file": "Attestation interface Bac Chaud  V2022-2.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": [
+    "ligne",
+    "ancrage"
+   ],
+   "kind": "conf",
+   "modele": "Interfaces Bac Chaud (potelets réf. 102404 extrémité/angle, 102430 intermédiaire)",
+   "version": "V2022/2",
+   "date": "2022-07-05"
+  },
+  {
+   "file": "SECURIFIX alu.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "conf",
+   "modele": "SECURIFIX alu (PA2)",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Notice Technique - SECURIFIX alu 2016-fr.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "notice",
+   "modele": "SECURIFIX alu PA2",
+   "version": "V2016",
+   "date": ""
+  },
+  {
+   "file": "Certificat PA2 EN795-2012 FR.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "conf",
+   "modele": "SECURIFIX alu PA2 — attestation APAVE 14.6.0645/A",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Effort SECURIFIX.PDF",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "calcul",
+   "modele": "SECURIFIX alu — efforts transmis aux chevilles (F = 14 kN, TS 16415 3 personnes)",
+   "version": "",
+   "date": "2023-01-11"
+  },
+  {
+   "file": "SECURIFIX potelet H500.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "conf",
+   "modele": "SECURIFIX potelet H500",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Notice Technique - SECURIFIX Potelet V2 - V2020-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "notice",
+   "modele": "SECURIFIX potelet V2",
+   "version": "V2020/1",
+   "date": ""
+  },
+  {
+   "file": "certificat potelet PA carre galva.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "ancrage",
+   "kind": "conf",
+   "modele": "SECURIFIX potelet V2 tube carré galvanisé — attestation APAVE AT6489434-1",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Fiche produit GCE-RE.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "gardecorps",
+   "kind": "conf",
+   "modele": "SECURILISSE evo GCE-RE (sous couvertine)",
+   "version": "170521",
+   "date": ""
+  },
+  {
+   "file": "GCE-PL (autoportant).pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "gardecorps",
+   "kind": "conf",
+   "modele": "SECURILISSE evo GCE-PL autoportant",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Notice de Montage SECURILISSE évo 2024-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "gardecorps",
+   "kind": "notice",
+   "modele": "SECURILISSE evo",
+   "version": "V2024/1",
+   "date": ""
+  },
+  {
+   "file": "attestation gamme garde corps SECURILISSE evo 2024-2.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "gardecorps",
+   "kind": "conf",
+   "modele": "Gamme SECURILISSE evo (GCE-PLD 101920, GCE-PLI 101924, GCE-BAD/BAI…)",
+   "version": "V2024/2",
+   "date": "2024-05-07"
+  },
+  {
+   "file": "SECURECHELLE crinoline.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "crinoline",
+   "kind": "conf",
+   "modele": "SECURECHELLE crinoline",
+   "version": "",
+   "date": ""
+  },
+  {
+   "file": "Notice Technique - SECURECHELLE CRINOLINE 2023-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "crinoline",
+   "kind": "notice",
+   "modele": "SECURECHELLE crinoline",
+   "version": "V2023/1",
+   "date": ""
+  },
+  {
+   "file": "Attestation échelle crinoline 2021-1.pdf",
+   "fab": "SOMAIN Sécurité",
+   "dtype": "crinoline",
+   "kind": "conf",
+   "modele": "SECURECHELLE crinoline aluminium — attestation de conformité",
+   "version": "V2021/1",
+   "date": ""
+  }
+ ]
 }
